@@ -185,9 +185,9 @@ def _gemini_generate_content_with_backoff(model, payload, retries=5, delay=1):
         try:
             if not GEMINI_API_KEY:
                 raise RuntimeError("GEMINI_API_KEY is not configured.")
-            api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}"
+            api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             
-            headers = {'Content-Type': 'application/json'}
+            headers = {'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY}
             response = requests.post(api_url, headers=headers, data=json.dumps(payload))
             response.raise_for_status()
             
