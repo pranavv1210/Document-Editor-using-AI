@@ -262,7 +262,7 @@ def extract_document_details(raw_text):
         parsed_object = json.loads(json_string) 
         
         if not isinstance(parsed_object, dict):
-            print(f"Warning: Gemini API returned non-dict JSON: {parsed_object}. Expected a dictionary.")
+            logging.getLogger(__name__).warning("Gemini API returned a JSON value other than an object.")
             raise ValueError("Gemini API did not return expected JSON object structure.")
 
         parsed_data_dict = {}
