@@ -170,6 +170,13 @@ def save_quill_to_pdf(content_delta, output_path):
 app = Flask(__name__)
 CORS(app)
 
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
+
+
+@app.errorhandler(413)
+def handle_request_too_large(_error):
+    return jsonify({"error": "Request exceeds the 16 MB upload limit."}), 413
+
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GEMINI_MODEL = "gemini-2.5-flash-preview-05-20" 
 
@@ -442,5 +449,6 @@ def download_pdf(filename):
 if __name__ == '__main__':
     if not os.path.exists("downloads"):
         os.makedirs("downloads")
-    app.run(debug=True, port=5000)
+    debug_enabled = os.getenv("FLASK_DEBUG", "").strip().lower() in {"1", "true", "yes"}
+    app.run(debug=debug_enabled, port=5000)
     
