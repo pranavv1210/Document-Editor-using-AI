@@ -25,7 +25,7 @@ This is a full-stack web application designed to streamline document processing 
 * **Flask**: Web framework for handling API requests.
 * **PyMuPDF (fitz)**: For efficient PDF text and basic formatting extraction.
 * **python-docx**: For extracting text from DOCX files.
-* **Google Generative AI (Gemini API)**: For AI-powered data extraction.
+* **Google Gemini API (REST)**: Called through the Requests HTTP client for AI-powered data extraction.
 * **ReportLab**: For programmatic PDF generation from Quill delta content.
 * **Flask-CORS**: Handles Cross-Origin Resource Sharing for frontend-backend communication.
 * **Requests**: HTTP library for making API calls.
@@ -78,7 +78,6 @@ document-editor/
     python-docx==1.1.0
     python-dotenv==1.0.1
     requests==2.31.0
-    google-generativeai==0.3.0
     reportlab==4.1.0
     ```
 3.  **Install Python dependencies**:
