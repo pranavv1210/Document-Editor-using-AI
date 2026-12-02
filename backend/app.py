@@ -188,7 +188,7 @@ def _gemini_generate_content_with_backoff(model, payload, retries=5, delay=1):
             api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             
             headers = {'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY}
-            response = requests.post(api_url, headers=headers, data=json.dumps(payload))
+            response = requests.post(api_url, headers=headers, data=json.dumps(payload), timeout=(5, 30))
             response.raise_for_status()
             
             result = response.json()
