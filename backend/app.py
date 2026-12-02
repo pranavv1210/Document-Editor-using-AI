@@ -6,6 +6,7 @@ import io
 from datetime import datetime
 import re
 import json
+import logging
 import time
 from dotenv import load_dotenv
 import requests
@@ -91,7 +92,7 @@ def quill_to_pdf_base64(content_delta):
         pdf_data = buffer.read()
         return base64.b64encode(pdf_data).decode('utf-8')
     except Exception as e:
-        print(f"Error in quill_to_pdf_base64: {e}")
+        logging.getLogger(__name__).error("PDF conversion failed (%s).", type(e).__name__)
         return None
 
 def save_quill_to_pdf(content_delta, output_path):
@@ -163,7 +164,7 @@ def save_quill_to_pdf(content_delta, output_path):
         print(f"PDF saved to {output_path}")
         return True
     except Exception as e:
-        print(f"Error in save_quill_to_pdf: {e}")
+        logging.getLogger(__name__).error("PDF export failed (%s).", type(e).__name__)
         return None
 
 app = Flask(__name__)
@@ -198,24 +199,24 @@ def _gemini_generate_content_with_backoff(model, payload, retries=5, delay=1):
                 if cleaned_response.endswith('```'):
                     cleaned_response = cleaned_response[:-len('```')].strip()
                 
-                print(f"DEBUG: Processed Gemini API response text: {cleaned_response[:500]}...")
+                logging.getLogger(__name__).debug("Gemini response received.")
                 return cleaned_response
             else:
-                print(f"Unexpected API response structure: {result}")
+                logging.getLogger(__name__).warning("Gemini API returned an unexpected response structure.")
                 raise ValueError("Unexpected API response structure.")
         except requests.exceptions.HTTPError as http_err:
             if http_err.response.status_code == 429 and i < retries - 1:
-                print(f"Rate limit hit. Retrying in {delay}s...")
+                logging.getLogger(__name__).warning("Gemini API rate limit reached; retrying.")
                 time.sleep(delay)
                 delay *= 2
             else:
-                print(f"HTTP error occurred: {http_err}")
+                logging.getLogger(__name__).warning("Gemini API request failed with HTTP status %s.", http_err.response.status_code if http_err.response is not None else "unknown")
                 raise
         except requests.exceptions.RequestException as req_err:
-            print(f"Request error occurred: {req_err}")
+            logging.getLogger(__name__).warning("Gemini API request failed (%s).", type(req_err).__name__)
             raise
         except Exception as e:
-            print(f"An unexpected error occurred: {e}")
+            logging.getLogger(__name__).warning("Gemini API request failed (%s).", type(e).__name__)
             raise
     raise Exception(f"Failed to get response from Gemini API after {retries} retries.")
 
@@ -266,10 +267,10 @@ def extract_document_details(raw_text):
 
         return parsed_data_dict, parsed_data_order
     except json.JSONDecodeError as e:
-        print(f"Error decoding JSON from Gemini API response: {e}. Raw response: {json_string[:500]}...")
+        logging.getLogger(__name__).warning("Gemini API returned invalid JSON (%s).", type(e).__name__)
         return {}, []
     except Exception as e:
-        print(f"Error during AI extraction: {e}")
+        logging.getLogger(__name__).warning("AI document extraction failed (%s).", type(e).__name__)
         return {}, []
 
 
@@ -280,7 +281,7 @@ def upload_file():
         return jsonify({'error': 'No file provided'}), 400
 
     file = request.files['file']
-    print(f"Received file: {file.filename}, Content-Type: {file.content_type}")
+    logging.getLogger(__name__).info("Received document upload (content_type=%s).", file.content_type or "unknown")
 
     if not file or not file.filename:
         return jsonify({'error': 'No file selected'}), 400
@@ -345,9 +346,9 @@ def upload_file():
             if isinstance(value, (list, dict)):
                 parsed_data_dict[key] = json.dumps(value, indent=2)
 
-        print(f"Extracted initial Quill Delta (first 2 items): {quill_content_delta[:2]}")
-        print(f"AI-Parsed data: {parsed_data_dict}")
-        print(f"AI-Parsed data order: {parsed_data_order}")
+        
+        
+        
 
         return jsonify({
             'quill_content_delta': quill_content_delta,
@@ -357,10 +358,8 @@ def upload_file():
         })
 
     except Exception as e:
-        print(f"Error processing file: {str(e)}")
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': f'Failed to process file: {str(e)}'}), 400
+        logging.getLogger(__name__).error("Document processing failed (%s).", type(e).__name__)
+        return jsonify({'error': 'Failed to process document.'}), 500
 
 @app.route('/save', methods=['POST'])
 def save_document():
@@ -388,8 +387,8 @@ def save_document():
 
         return jsonify({'message': f'Document saved successfully. Saved as {output_json_filename} and {output_delta_filename}'})
     except Exception as e:
-        print(f"Error saving document: {str(e)}")
-        return jsonify({'error': f'Failed to save document: {str(e)}'}), 400
+        logging.getLogger(__name__).error("Document save failed (%s).", type(e).__name__)
+        return jsonify({'error': 'Failed to save document.'}), 500
 
 @app.route('/export', methods=['POST'])
 def export_to_pdf():
@@ -421,10 +420,8 @@ def export_to_pdf():
             return jsonify({'error': 'Failed to generate PDF'}), 500
 
     except Exception as e:
-        print(f"Error exporting PDF: {str(e)}")
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': f'Failed to export PDF: {str(e)}'}), 400
+        logging.getLogger(__name__).error("PDF export failed (%s).", type(e).__name__)
+        return jsonify({'error': 'Failed to export PDF.'}), 500
 
 @app.route('/download/<filename>', methods=['GET'])
 def download_pdf(filename):
@@ -439,8 +436,8 @@ def download_pdf(filename):
         print(f"Sending file: {file_path}")
         return send_file(file_path, as_attachment=True, download_name=safe_filename)
     except Exception as e:
-        print(f"Error downloading PDF: {str(e)}")
-        return jsonify({'error': f'Failed to download PDF: {str(e)}'}), 400
+        logging.getLogger(__name__).error("PDF download failed (%s).", type(e).__name__)
+        return jsonify({'error': 'Failed to download PDF.'}), 500
 
 if __name__ == '__main__':
     if not os.path.exists("downloads"):
