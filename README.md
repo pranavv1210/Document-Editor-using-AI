@@ -86,11 +86,16 @@ document-editor/
     pip install -r requirements.txt
     ```
 4.  **Configure Gemini API Key**:
-    Open `app.py` and replace `"YOUR_GEMINI_API_KEY_HERE"` with your actual Google Gemini API key.
-    ```python
-    # Configure Gemini API
-    API_KEY = "YOUR_GEMINI_API_KEY_HERE" # <--- PASTE YOUR GEMINI API KEY HERE
-    genai.configure(api_key=API_KEY)
+    Set `GEMINI_API_KEY` in the backend process environment. Do not paste credentials into source files.
+
+    macOS / Linux:
+    ```bash
+    export GEMINI_API_KEY="your-gemini-api-key"
+    ```
+
+    Windows PowerShell:
+    ```powershell
+    $env:GEMINI_API_KEY = "your-gemini-api-key"
     ```
 5.  **Run the Flask backend**:
     ```bash
