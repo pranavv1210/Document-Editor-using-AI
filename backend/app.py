@@ -6,7 +6,6 @@ import io
 from datetime import datetime
 import re
 import json
-import google.generativeai as genai
 import time
 from dotenv import load_dotenv
 import requests
@@ -170,14 +169,15 @@ def save_quill_to_pdf(content_delta, output_path):
 app = Flask(__name__)
 CORS(app)
 
-API_KEY = "AIzaSyBF7M96A9L4J9_XSzRTUgrWH1RVaisTRKY" 
-genai.configure(api_key=API_KEY)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GEMINI_MODEL = "gemini-2.5-flash-preview-05-20" 
 
 def _gemini_generate_content_with_backoff(model, payload, retries=5, delay=1):
     for i in range(retries):
         try:
-            api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={API_KEY}"
+            if not GEMINI_API_KEY:
+            raise RuntimeError("GEMINI_API_KEY is not configured.")
+            api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}"
             
             headers = {'Content-Type': 'application/json'}
             response = requests.post(api_url, headers=headers, data=json.dumps(payload))
